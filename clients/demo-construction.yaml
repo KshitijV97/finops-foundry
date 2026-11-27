@@ -1,0 +1,9 @@
+# Synthetic demo client. One file like this per client is the only per-client input.
+slug: demo-construction
+displayName: Maple Ridge Builders (synthetic)
+region: ca-central-1
+qbo:
+  environment: sandbox
+modules:
+  - dashboards
+  - fpa
