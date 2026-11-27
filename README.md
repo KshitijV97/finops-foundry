@@ -1,0 +1,43 @@
+# atc-platform-blueprint
+
+A working reference implementation for an SMB finance platform that runs one instance per
+client on **GitHub + Supabase + Vercel**:
+
+- **One QuickBooks Online connector** shared by every instance: OAuth with rotating refresh
+  tokens, paged first load, incremental Change Data Capture with deletions, retry/backoff,
+  signed webhooks.
+- **One-command onboarding:** `pnpm provision clients/<client>.yaml` plans (dry run) and then
+  creates the repo, a Canadian-region Supabase project and a Vercel project, idempotently.
+- **Auditable by default:** append-only audit log, RLS on every table, structured redacted logs.
+- **Built by a mechanical AI software factory:** slices, ADRs, hooks and gates for Claude Code / OpenCode.
+
+All data in this repo is synthetic.
+
+## Quick start
+```bash
+pnpm install
+pnpm verify                                         # lint + typecheck + tests (no network)
+pnpm provision clients/demo-construction.yaml       # dry-run plan
+```
+
+## Docs
+| | |
+|---|---|
+| Product | [PRD](docs/prd/mvp1-demo.md) |
+| Technical | [Architecture](docs/architecture.md) · [ADRs](docs/adr/README.md) |
+| Functional | [Onboarding runbook](docs/runbook-onboarding.md) |
+| How it's built | [Software factory](docs/factory.md) · [Slices](docs/slices/) · [CLAUDE.md](CLAUDE.md) |
+
+## Layout
+```
+packages/core            contracts: Connector, audit, logger
+packages/qbo-connector   QuickBooks Online
+packages/provisioner     client YAML → GitHub + Supabase + Vercel
+supabase/                schema, RLS, pgTAP tests
+clients/                 one YAML per client
+infra/instances.json     registry used by migration fan-out
+.claude/                 factory commands and hooks
+```
+
+## Status
+Phases 2 and 3 of the plan, one-week build. See the slice queue for what's done and next.
