@@ -1,0 +1,25 @@
+name: Slice
+description: One unit of work for the software factory (mirrors docs/slices/_template.md)
+labels: [slice]
+body:
+  - type: input
+    id: prd
+    attributes:
+      label: PRD requirement
+      placeholder: R3
+  - type: textarea
+    id: criteria
+    attributes:
+      label: Acceptance criteria
+      description: Observable, testable statements, one per line
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Context files
+      description: The fewest files a fresh agent needs
+  - type: textarea
+    id: out
+    attributes:
+      label: Out of scope
