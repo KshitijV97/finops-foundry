@@ -1,0 +1,30 @@
+{
+  "name": "atc-platform-blueprint",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Reference implementation for ON-1279: reusable QuickBooks Online connector and one-command client provisioning on GitHub + Supabase + Vercel",
+  "type": "module",
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "typecheck": "tsc -b",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "verify": "pnpm lint && pnpm typecheck && pnpm test",
+    "verify:quiet": "node scripts/verify-quiet.mjs",
+    "provision": "tsx packages/provisioner/src/cli.ts",
+    "prepare": "lefthook install || true"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^1.9.4",
+    "@types/node": "^22.10.0",
+    "lefthook": "^1.10.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.7.0",
+    "vitest": "^2.1.8"
+  }
+}

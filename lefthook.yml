@@ -1,0 +1,21 @@
+# Pre-commit gates (ADR-0007). Same checks as CI, so "green locally" means "green in CI".
+pre-commit:
+  parallel: true
+  commands:
+    lint:
+      glob: "*.{ts,js,mjs,json}"
+      run: pnpm biome check --no-errors-on-unmatched {staged_files}
+    typecheck:
+      run: pnpm typecheck
+    secrets:
+      run: node scripts/check-secrets.mjs {staged_files}
+
+pre-push:
+  commands:
+    test:
+      run: pnpm test
+
+commit-msg:
+  commands:
+    conventional:
+      run: node scripts/check-commit-msg.mjs {1}
