@@ -1,0 +1,16 @@
+{
+  "QueryResponse": {
+    "Invoice": [
+      {
+        "Id": "1001",
+        "DocNumber": "PB-0007",
+        "TotalAmt": 42375.0,
+        "CustomerRef": { "value": "58", "name": "Maple Ridge Condos (synthetic)" },
+        "MetaData": { "LastUpdatedTime": "2026-12-01T11:00:00-05:00" }
+      }
+    ],
+    "startPosition": 1,
+    "maxResults": 1
+  },
+  "time": "2026-12-02T09:00:00.000-05:00"
+}

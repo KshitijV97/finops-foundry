@@ -1,0 +1,23 @@
+{
+  "QueryResponse": {
+    "Account": [
+      {
+        "Id": "35",
+        "Name": "Job Materials",
+        "AccountType": "Cost of Goods Sold",
+        "CurrentBalance": 0,
+        "MetaData": { "LastUpdatedTime": "2026-12-01T10:00:00-05:00" }
+      },
+      {
+        "Id": "36",
+        "Name": "Holdback Receivable",
+        "AccountType": "Other Current Asset",
+        "CurrentBalance": 18250.5,
+        "MetaData": { "LastUpdatedTime": "2026-12-01T10:05:00-05:00" }
+      }
+    ],
+    "startPosition": 1,
+    "maxResults": 2
+  },
+  "time": "2026-12-02T09:00:00.000-05:00"
+}
