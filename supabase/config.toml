@@ -1,0 +1,6 @@
+# Minimal Supabase CLI config for local `supabase start` / `supabase test db`.
+# Run `supabase init --force` locally if your CLI version expects more keys.
+project_id = "atc-instance"
+
+[db]
+major_version = 15
