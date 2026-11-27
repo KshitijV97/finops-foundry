@@ -1,0 +1,12 @@
+# Architecture Decision Records
+
+MADR-style. Add new ones with `/adr <title>`.
+
+- [ADR-0001: Monorepo with pnpm workspaces and TypeScript](0001-monorepo-pnpm-typescript.md): accepted
+- [ADR-0002: One instance per client, one codebase](0002-one-instance-per-client.md): accepted
+- [ADR-0003: Shared Connector contract, QuickBooks first](0003-connector-contract.md): accepted
+- [ADR-0004: Fixture-first testing, no network in tests](0004-fixture-first-testing.md): accepted
+- [ADR-0005: Provision with platform APIs behind ports](0005-provisioning-via-platform-apis.md): accepted
+- [ADR-0006: All LLM calls go through one gateway module](0006-llm-gateway.md): accepted
+- [ADR-0007: Mechanical software factory with Claude Code](0007-mechanical-software-factory.md): accepted
+- [ADR-0008: Canadian data residency by default](0008-canadian-data-residency.md): accepted
