@@ -6,3 +6,25 @@ dist/
 !.env.example
 coverage/
 .provision-state/
+
+# Claude Code local state
+.claude/settings.local.json
+.claude/.verify-blocks
+
+# Credentials
+*.pem
+*.key
+credentials.json
+
+# Platform CLI state
+.vercel/
+supabase/.temp/
+
+# OS and editor
+.DS_Store
+.vscode/
+.idea/
+
+# Logs and caches
+*.log
+.turbo/
