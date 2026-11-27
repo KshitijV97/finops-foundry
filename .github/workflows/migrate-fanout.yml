@@ -1,0 +1,45 @@
+# Applies supabase/migrations to every instance in infra/instances.json (slice S-08).
+# Runs after ci passes on main. Each instance is its own job; one failure does not stop others.
+# Per-instance DB password secret name: DB_PASSWORD_<SLUG_IN_UPPER_SNAKE_CASE>.
+name: migrate-fanout
+on:
+  workflow_run:
+    workflows: [ci]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  matrix:
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    outputs:
+      instances: ${{ steps.build.outputs.instances }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: build
+        run: |
+          echo "instances=$(jq -c '[.[] | . + {secret: ("DB_PASSWORD_" + (.slug | ascii_upcase | gsub("-"; "_")))}]' infra/instances.json)" >> "$GITHUB_OUTPUT"
+
+  migrate:
+    needs: matrix
+    if: ${{ needs.matrix.outputs.instances != '[]' }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        instance: ${{ fromJson(needs.matrix.outputs.instances) }}
+    name: migrate ${{ matrix.instance.slug }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - run: supabase link --project-ref "${{ matrix.instance.supabaseRef }}"
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_PASSWORD: ${{ secrets[matrix.instance.secret] }}
+      - run: supabase db push
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_PASSWORD: ${{ secrets[matrix.instance.secret] }}
