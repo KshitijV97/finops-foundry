@@ -10,3 +10,4 @@ MADR-style. Add new ones with `/adr <title>`.
 - [ADR-0006: All LLM calls go through one gateway module](0006-llm-gateway.md): accepted
 - [ADR-0007: Mechanical software factory with Claude Code](0007-mechanical-software-factory.md): accepted
 - [ADR-0008: Canadian data residency by default](0008-canadian-data-residency.md): accepted
+- [ADR-0009: Advance the sync cursor only after persisting; Vault via RPCs](0009-cursor-after-persist-and-vault-rpc.md): accepted

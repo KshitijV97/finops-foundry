@@ -1,8 +1,17 @@
 {
   "files": [],
   "references": [
-    { "path": "packages/core" },
-    { "path": "packages/qbo-connector" },
-    { "path": "packages/provisioner" }
+    {
+      "path": "packages/core"
+    },
+    {
+      "path": "packages/qbo-connector"
+    },
+    {
+      "path": "packages/provisioner"
+    },
+    {
+      "path": "packages/sync-runner"
+    }
   ]
 }
