@@ -19,6 +19,7 @@ API, so it can be tested alone with fakes and swapped without touching the other
 |---|---|---|
 | `@atc/core` | Contracts shared by all units | `Connector`, `SyncCursor`, `StagedRecord`, `AuditSink`, `MemoryAuditSink`, `jsonLogger`, `redact`, `Result` |
 | `@atc/qbo-connector` | QuickBooks Online | `QboConnector`, `authorizationUrl`, `exchangeCode`, `getValidAccessToken`, `TokenStore`, `verifyWebhookSignature`, `parseWebhook` |
+| `@atc/sync-runner` | Run a connector and persist results | `runSync`, `SyncStore`, `MemorySyncStore`, `SupabaseSyncStore`, `SupabaseVaultTokenStore`, `SupabaseAuditSink`, `expireCursor` |
 | `@atc/provisioner` | Client onboarding | `loadClientConfig`, `buildPlan`, `executePlan`, ports `GitHubPort`, `SupabasePort`, `VercelPort`, `SecretSink`, `InstanceRegistry` |
 
 ## QuickBooks connector
@@ -26,11 +27,21 @@ API, so it can be tested alone with fakes and swapped without touching the other
   so every refresh persists the new one (`getValidAccessToken`). Refresh happens 5 minutes before expiry.
 - **Sync:** first run pages through `query` (1000 rows/page) per entity; later runs call `cdc`
   with `changedSince` and mark `status: "Deleted"` records as deletions. QBO's CDC window is
-  limited (about 30 days), so a cursor older than that should fall back to a full load (S-04).
+  limited (about 30 days), so `runSync` with `maxCursorAgeMs: QBO_CDC_MAX_AGE_MS` falls back to a
+  full load when the stored cursor is older than that (S-04).
 - **Resilience:** 429/5xx retried with exponential backoff; API minor version pinned (`75`).
 - **Webhooks:** HMAC-SHA256 of the raw body with the verifier token, compared in constant time.
   Webhooks only signal change; data always comes from a CDC pull.
 - **Entities:** `DEFAULT_ENTITIES` in `config.ts`; adding one is config, not code.
+
+## Sync runner (S-04)
+`runSync` resolves the cursor (newest `ok` run's `next_cursor`), opens a `sync_runs` row, pulls,
+upserts `staged_records` in chunks, then closes the row `ok` with `next_cursor`, or `failed`
+with error text (truncated to 2000 chars). The cursor only advances after the records are stored
+(ADR-0009), so a failure is retried by the next run without losing data. Runs are audited as
+`sync.run.started|completed|failed`. Runs use a server-side service-role client. Overlapping
+runs for the same connector are the caller's responsibility to prevent. See
+`packages/sync-runner/README.md`.
 
 ## Provisioner
 `buildPlan` is pure (config → ordered steps). `executePlan` runs steps through ports, passes
@@ -42,13 +53,17 @@ Generated database passwords go to a `SecretSink`, never to logs.
 See `supabase/migrations/20270105000000_core.sql`.
 - `members` (role: owner/advisor/viewer) and `is_member(min_role)` drive all RLS policies.
 - `audit_log` is append-only: no update/delete policy and a trigger that raises on both.
-- `sync_runs`, `staged_records` (PK connector+entity+source_id, so upserts are idempotent).
+- `sync_runs` (`cursor_since` = start, `next_cursor` = resume point), `staged_records` (PK
+  connector+entity+source_id, so upserts are idempotent).
+- `vault_secret_get`/`vault_secret_set`: service-role-only RPCs over Supabase Vault; writes audited
+  (`20270110000000_sync_runner.sql`).
 - `writeback_requests`: pending until an owner approves (ADR-0003).
 - Triggers copy changes to `members` and `writeback_requests` into `audit_log`.
 
 ## Secrets
 - Platform tokens (GitHub, Supabase, Vercel): CI secrets / local `.env`, never committed.
-- QBO OAuth tokens: Supabase Vault in each instance (S-04). Never in tables, never logged.
+- QBO OAuth tokens: Supabase Vault in each instance via `SupabaseVaultTokenStore` (S-04, ADR-0009).
+  Never in tables, never logged; only `service_role` can call the Vault RPCs.
 - `redact()` masks token/secret/password/SIN/account-number keys in every log line.
 - `scripts/check-secrets.mjs` runs on pre-commit.
 

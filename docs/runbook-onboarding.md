@@ -25,6 +25,14 @@ Merge the change. CI runs all tests, then applies database changes to every clie
 `infra/instances.json`. A failure for one client does not block the others, and shows in the
 Actions tab with the client's name.
 
+## Checking that data is syncing
+In the client's Supabase dashboard, open the `sync_runs` table. Each sync adds one row:
+- **ok**: finished. `record_count` says how many records changed.
+- **failed**: the `error` column says why (for example, QuickBooks was down). Nothing is lost.
+  The next sync picks up from where the last good one stopped.
+- **running** for more than an hour: the sync was interrupted. The next sync recovers it.
+If a client hasn't synced for 30 days, the next sync reloads everything automatically.
+
 ## What gets recorded
 Every provisioning step, every sync and every write-back request is written to the client's
 audit log, which cannot be edited or deleted.

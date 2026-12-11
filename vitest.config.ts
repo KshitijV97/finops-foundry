@@ -5,6 +5,7 @@ export default defineConfig({
     include: ["packages/*/test/**/*.test.ts"],
     // Fixture-first: no test may touch the network (ADR-0004).
     environment: "node",
-    reporters: process.env.CI ? ["default"] : ["dot"],
+    // Dot output only in a real terminal: it crashes when the hook runner reports 0 columns.
+    reporters: process.env.CI || !process.stdout.columns ? ["default"] : ["dot"],
   },
 });
