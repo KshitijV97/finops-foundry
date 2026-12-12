@@ -23,7 +23,7 @@ pnpm provision clients/demo-construction.yaml       # dry-run plan
 ## Docs
 | | |
 |---|---|
-| Product | [PRD](docs/prd/mvp1-demo.md) |
+| Product | [PRD MVP1](docs/prd/mvp1-demo.md) · [PRD phases 1–4](docs/prd/phases-1-4.md) |
 | Technical | [Architecture](docs/architecture.md) · [ADRs](docs/adr/README.md) |
 | Functional | [Onboarding runbook](docs/runbook-onboarding.md) |
 | How it's built | [Software factory](docs/factory.md) · [Slices](docs/slices/) · [CLAUDE.md](CLAUDE.md) |
@@ -40,4 +40,5 @@ infra/instances.json     registry used by migration fan-out
 ```
 
 ## Status
-Phases 2 and 3 of the plan, one-week build. See the slice queue for what's done and next.
+MVP1 (phases 2 and 3) in progress. Phases 1 and 4 and the product work are planned as slices S-10 to S-20
+(see [PRD phases 1–4](docs/prd/phases-1-4.md)). See the slice queue for what's done and next.

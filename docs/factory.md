@@ -16,6 +16,8 @@ idea ──/slice──► docs/slices/S-NN.md (status: ready)
                     ▼
           human reviews the commit / PR
 ```
+Slice statuses: `ready` (pickable once its `depends:` are `done`), `needs-input` (waiting on the
+human items listed in the slice; never picked), `done`.
 
 ## What makes it mechanical
 | Mechanism | Enforces |
