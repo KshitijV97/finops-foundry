@@ -11,3 +11,4 @@ MADR-style. Add new ones with `/adr <title>`.
 - [ADR-0007: Mechanical software factory with Claude Code](0007-mechanical-software-factory.md): accepted
 - [ADR-0008: Canadian data residency by default](0008-canadian-data-residency.md): accepted
 - [ADR-0009: Advance the sync cursor only after persisting; Vault via RPCs](0009-cursor-after-persist-and-vault-rpc.md): accepted
+- [ADR-0010: Coalesce webhook-triggered syncs in process, not in a database queue](0010-coalesce-webhook-syncs-in-process.md): accepted

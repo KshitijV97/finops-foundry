@@ -1,0 +1,49 @@
+{
+  "eventNotifications": [
+    {
+      "realmId": "9130000000000001",
+      "dataChangeEvent": {
+        "entities": [
+          {
+            "name": "Invoice",
+            "id": "1001",
+            "operation": "Update",
+            "lastUpdated": "2026-12-11T10:00:00.000Z"
+          },
+          {
+            "name": "Bill",
+            "id": "77",
+            "operation": "Delete",
+            "lastUpdated": "2026-12-11T10:00:01.000Z"
+          }
+        ]
+      }
+    },
+    {
+      "realmId": "9130000000000001",
+      "dataChangeEvent": {
+        "entities": [
+          {
+            "name": "Customer",
+            "id": "5",
+            "operation": "Create",
+            "lastUpdated": "2026-12-11T10:00:02.000Z"
+          }
+        ]
+      }
+    },
+    {
+      "realmId": "9130000000000999",
+      "dataChangeEvent": {
+        "entities": [
+          {
+            "name": "Vendor",
+            "id": "9",
+            "operation": "Merge",
+            "lastUpdated": "2026-12-11T10:00:03.000Z"
+          }
+        ]
+      }
+    }
+  ]
+}

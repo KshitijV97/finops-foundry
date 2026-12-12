@@ -33,6 +33,10 @@ In the client's Supabase dashboard, open the `sync_runs` table. Each sync adds o
 - **running** for more than an hour: the sync was interrupted. The next sync recovers it.
 If a client hasn't synced for 30 days, the next sync reloads everything automatically.
 
+Changes the client makes in QuickBooks usually arrive within a minute or two. QuickBooks notifies
+the platform, which then fetches the changes. Notifications with a bad signature are refused and
+recorded in the audit log as `qbo.webhook.rejected`.
+
 ## What gets recorded
 Every provisioning step, every sync and every write-back request is written to the client's
 audit log, which cannot be edited or deleted.
