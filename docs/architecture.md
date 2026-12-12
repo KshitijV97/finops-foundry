@@ -8,7 +8,7 @@ clients/<slug>.yaml ──► provisioner ──► GitHub repo (from template)
                                      └► infra/instances.json ──► migration fan-out (CI)
 
 QuickBooks Online ──► qbo-connector ──► sync-runner (S-04) ──► staged_records ──► instance app
-      ▲   webhooks ──► verify + queue CDC pull (S-05)
+      ▲   webhooks ──► verify ──► SyncCoalescer ──► runSync (S-05)
       └── write-back only via writeback_requests + owner approval
 ```
 One codebase, one instance per client (ADR-0002). Every unit is a package with a port-based
@@ -18,8 +18,8 @@ API, so it can be tested alone with fakes and swapped without touching the other
 | Package | Responsibility | Public API |
 |---|---|---|
 | `@atc/core` | Contracts shared by all units | `Connector`, `SyncCursor`, `StagedRecord`, `AuditSink`, `MemoryAuditSink`, `jsonLogger`, `redact`, `Result` |
-| `@atc/qbo-connector` | QuickBooks Online | `QboConnector`, `authorizationUrl`, `exchangeCode`, `getValidAccessToken`, `TokenStore`, `verifyWebhookSignature`, `parseWebhook` |
-| `@atc/sync-runner` | Run a connector and persist results | `runSync`, `SyncStore`, `MemorySyncStore`, `SupabaseSyncStore`, `SupabaseVaultTokenStore`, `SupabaseAuditSink`, `expireCursor` |
+| `@atc/qbo-connector` | QuickBooks Online | `QboConnector`, `authorizationUrl`, `exchangeCode`, `getValidAccessToken`, `TokenStore`, `verifyWebhookSignature`, `parseWebhook`, `createQboWebhookHandler`, `CdcTrigger` |
+| `@atc/sync-runner` | Run a connector and persist results | `runSync`, `SyncStore`, `MemorySyncStore`, `SupabaseSyncStore`, `SupabaseVaultTokenStore`, `SupabaseAuditSink`, `SyncCoalescer`, `expireCursor` |
 | `@atc/provisioner` | Client onboarding | `loadClientConfig`, `buildPlan`, `executePlan`, ports `GitHubPort`, `SupabasePort`, `VercelPort`, `SecretSink`, `InstanceRegistry` |
 
 ## QuickBooks connector
@@ -32,6 +32,11 @@ API, so it can be tested alone with fakes and swapped without touching the other
 - **Resilience:** 429/5xx retried with exponential backoff; API minor version pinned (`75`).
 - **Webhooks:** HMAC-SHA256 of the raw body with the verifier token, compared in constant time.
   Webhooks only signal change; data always comes from a CDC pull.
+  `createQboWebhookHandler` (framework-agnostic) returns 401 on a bad or missing signature, 400 on
+  malformed JSON, and otherwise 200 right away. It requests one pull per accepted realm through
+  the `CdcTrigger` port and does not wait for it. The `background` promise goes to the host's
+  `waitUntil`. Production trigger: `SyncCoalescer` (no overlapping runs; a burst costs at most one
+  extra pull; ADR-0010).
 - **Entities:** `DEFAULT_ENTITIES` in `config.ts`; adding one is config, not code.
 
 ## Sync runner (S-04)
@@ -39,8 +44,8 @@ API, so it can be tested alone with fakes and swapped without touching the other
 upserts `staged_records` in chunks, then closes the row `ok` with `next_cursor`, or `failed`
 with error text (truncated to 2000 chars). The cursor only advances after the records are stored
 (ADR-0009), so a failure is retried by the next run without losing data. Runs are audited as
-`sync.run.started|completed|failed`. Runs use a server-side service-role client. Overlapping
-runs for the same connector are the caller's responsibility to prevent. See
+`sync.run.started|completed|failed`. Runs use a server-side service-role client. Runs for the same
+connector are serialised by `SyncCoalescer` (S-05, ADR-0010). See
 `packages/sync-runner/README.md`.
 
 ## Provisioner

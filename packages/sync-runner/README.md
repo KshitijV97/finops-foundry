@@ -23,6 +23,7 @@ Nothing is lost. Every start, success and failure is written to the audit log.
 | `SupabaseSyncStore` | `SyncStore` on `sync_runs` and `staged_records` via supabase-js. Upserts in chunks of 500. |
 | `SupabaseVaultTokenStore<T>` | JSON secret in Supabase Vault. With `T = QboTokens` it is the QBO `TokenStore`. |
 | `SupabaseAuditSink` | `AuditSink` that inserts into `audit_log`. Call `flush()` before the request ends. |
+| `SyncCoalescer` | Runs syncs one at a time per key (realm). Requests that arrive during a run collapse into one follow-up run. It is the webhook handler's `CdcTrigger`. |
 | `expireCursor`, `QBO_CDC_MAX_AGE_MS` | Fall back to a full load when a timestamp cursor is older than the QBO CDC window. |
 
 ### Wiring for one instance (server-side only)
@@ -47,6 +48,22 @@ const result = await runSync({
 const auditFailures = await audit.flush();
 ```
 
+### Webhook-triggered syncs (S-05)
+```ts
+const coalescer = new SyncCoalescer(async () => {
+  const r = await runSync({ connector, store, audit, target, maxCursorAgeMs: QBO_CDC_MAX_AGE_MS });
+  if (!r.ok) throw r.error;
+});
+const handle = createQboWebhookHandler({
+  verifierToken: process.env.QBO_WEBHOOK_VERIFIER!, trigger: coalescer, audit, target,
+  acceptRealm: (realmId) => realmId === instanceRealmId,
+});
+// In the route: const res = await handle({ rawBody, header: (n) => req.headers.get(n) });
+// waitUntil(res.background); return new Response(res.body, { status: res.status });
+```
+`SyncCoalescer` state lives in a single process. If runs happen to overlap across processes,
+they are still safe because of the cursor-after-persist rule (ADR-0009); see ADR-0010.
+
 ### Security
 - Use a **service-role** client, and only on the server. `sync_runs` and `staged_records` only
   have read policies for members. The Vault RPCs `vault_secret_get` and `vault_secret_set` can
@@ -57,8 +74,6 @@ const auditFailures = await audit.flush();
 
 ### Not handled here
 - Scheduling: that comes later with Supabase cron.
-- Two runs of the same connector at once: callers must not overlap runs. S-05's webhook should
-  queue a run, not start a second one alongside.
 - A run row left `running` because the process died is caught by the stale-sync alert (latest
   `ok` run older than 24 h).
 
