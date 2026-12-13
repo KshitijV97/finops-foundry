@@ -22,12 +22,16 @@ pnpm e2e                                            # build the client app + Pla
 pnpm provision clients/demo-construction.yaml       # dry-run plan
 ```
 
+## Demo
+Live sandbox run (S-09): steps and results table in [docs/demo-s09.md](docs/demo-s09.md).
+Recording: *to be added after the live run*.
+
 ## Docs
 | | |
 |---|---|
 | Product | [PRD MVP1](docs/prd/mvp1-demo.md) · [PRD phases 1–4](docs/prd/phases-1-4.md) |
 | Technical | [Architecture](docs/architecture.md) · [ADRs](docs/adr/README.md) |
-| Functional | [Onboarding runbook](docs/runbook-onboarding.md) |
+| Functional | [Onboarding runbook](docs/runbook-onboarding.md) · [Demo checklist](docs/demo-s09.md) |
 | How it's built | [Software factory](docs/factory.md) · [Slices](docs/slices/) · [CLAUDE.md](CLAUDE.md) |
 
 ## Layout

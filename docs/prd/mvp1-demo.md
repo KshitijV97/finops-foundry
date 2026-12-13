@@ -25,7 +25,7 @@ Show, on the founder's own stack, that:
 | R2 | First sync loads Accounts, Customers, Vendors, Invoices, Bills; later syncs use CDC and capture deletions | S-03 |
 | R3 | Synced records land in `staged_records` with a `sync_runs` entry per run | S-04 |
 | R4 | QBO webhooks are signature-verified and trigger a CDC pull | S-05 |
-| R5 | `pnpm provision clients/<slug>.yaml` shows a dry-run plan; `--apply` creates repo, Supabase project (ca-central-1) and Vercel project and wires env vars; re-runs are safe | S-06 |
+| R5 | `pnpm provision clients/<slug>.yaml` shows a dry-run plan; `--apply` creates a Supabase project (ca-central-1) and a Vercel project for the shared app (ADR-0011) and wires env vars; re-runs are safe | S-06 |
 | R6 | Instance template app shows synced data behind Supabase Auth + RLS | S-07 |
 | R7 | A merged migration is applied to every registered instance by CI | S-08 |
 | R8 | Every sync, provisioning step and write-back request is in an append-only audit log | S-03, S-04, S-06 |
