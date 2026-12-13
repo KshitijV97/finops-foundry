@@ -15,7 +15,7 @@ PRD R12. Today `infra/instances.json` is empty, so the 3 live clients receive no
 
 ## Needs from a human before starting
 - Slugs, display names and Supabase project refs for the 3 live instances
-- Decision on whether existing instances keep their repos or move to the template
+- Decision on whether existing instances keep their repos or move to the shared app (ADR-0011)
 
 ## Acceptance criteria
 - [ ] One `clients/<slug>.yaml` per live instance (no client data, only slug, display name, region, modules)

@@ -26,8 +26,13 @@ export function loadClientConfig(yamlText: string): ClientConfig {
 
 /** Platform-wide settings, from environment variables in CI. */
 export interface PlatformSettings {
-  githubOrg: string;
-  templateRepo: string; // e.g. "atc-instance-template"
+  /**
+   * "owner/name" of the repo that holds the shared instance app. Every client's Vercel
+   * project deploys it, so one merge updates every client (ADR-0011).
+   */
+  appRepo: string;
+  /** Folder of the app inside `appRepo`, e.g. "apps/instance". */
+  appRootDirectory: string;
   supabaseOrgId: string;
   vercelTeamId: string;
 }

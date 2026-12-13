@@ -23,9 +23,11 @@ Work is done one **slice** at a time, mechanically. Run `/factory-next`. Do not 
 ## Map
 - `packages/core`: Connector contract, audit sink, JSON logger, Result type
 - `packages/qbo-connector`: OAuth, token refresh, full + CDC sync, webhook verification
-- `packages/provisioner`: client YAML -> plan -> idempotent execution across 3 platforms
+- `packages/provisioner`: client YAML -> plan -> idempotent execution (Supabase, Vercel, registry)
+- `packages/sync-runner`: run a connector, persist to Supabase, Vault tokens, webhook coalescing
+- `apps/instance`: the client-facing Next.js app, one deploy per client (ADR-0011)
 - `supabase/`: schema (RLS, append-only audit log) + pgTAP tests
 - `docs/adr`, `docs/prd`, `docs/slices`: decisions, requirements, work queue
 
 ## Commands
-`pnpm verify:quiet` (gates, terse) · `pnpm test` · `pnpm provision clients/demo-construction.yaml` (dry run)
+`pnpm verify:quiet` (gates, terse) · `pnpm test` · `pnpm e2e` (Playwright smoke, builds the app) · `pnpm provision clients/demo-construction.yaml` (dry run)

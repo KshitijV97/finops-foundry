@@ -2,16 +2,17 @@
 
 ## Shape
 ```
-clients/<slug>.yaml ──► provisioner ──► GitHub repo (from template)
-                                     ├► Supabase project (ca-central-1)
-                                     ├► Vercel project (env wired)
+clients/<slug>.yaml ──► provisioner ──► Supabase project (ca-central-1)
+                                     ├► Vercel project ──deploys──► apps/instance (this repo)
+                                     ├► Vercel env (Supabase keys, QBO app settings)
                                      └► infra/instances.json ──► migration fan-out (CI)
 
 QuickBooks Online ──► qbo-connector ──► sync-runner (S-04) ──► staged_records ──► instance app
       ▲   webhooks ──► verify ──► SyncCoalescer ──► runSync (S-05)
       └── write-back only via writeback_requests + owner approval
 ```
-One codebase, one instance per client (ADR-0002). Every unit is a package with a port-based
+One codebase, one instance per client (ADR-0002): one shared app in `apps/instance`,
+deployed by a separate Vercel project per client with its own Supabase project (ADR-0011). Every unit is a package with a port-based
 API, so it can be tested alone with fakes and swapped without touching the others.
 
 ## Packages
@@ -48,8 +49,20 @@ with error text (truncated to 2000 chars). The cursor only advances after the re
 connector are serialised by `SyncCoalescer` (S-05, ADR-0010). See
 `packages/sync-runner/README.md`.
 
+## Instance app (`apps/instance`, S-07)
+Next.js 15 (App Router), deployed once per client. See `apps/instance/README.md`.
+- **Auth:** Supabase magic links, invited users only (`shouldCreateUser: false`). Middleware
+  refreshes the session and sends signed-out visitors to `/login`. Only `/login`,
+  `/auth/callback` and `/api/qbo/webhook` are public.
+- **Data:** pages query as the signed-in user, so RLS decides visibility. Server code that
+  writes (sync, Vault, audit) uses the service-role client in `lib/server/`.
+- **QBO:** `/api/qbo/connect` (owners only, CSRF `state` cookie) → Intuit →
+  `/api/qbo/callback` (state check, tokens to Vault, first sync after the response).
+  `/api/qbo/webhook` runs the S-05 handler and uses `after()` for the pull.
+
 ## Provisioner
-`buildPlan` is pure (config → ordered steps). `executePlan` runs steps through ports, passes
+`buildPlan` is pure (config → ordered steps): Supabase project, Vercel project linked to
+`APP_REPO` at `apps/instance`, Vercel env, registry entry. No GitHub repo is created (ADR-0011). `executePlan` runs steps through ports, passes
 outputs forward (Supabase URL/anon key → Vercel env), stops on first failure and audits each
 step. Each port method is an idempotent *ensure*, so recovery is "run it again".
 Generated database passwords go to a `SecretSink`, never to logs.
@@ -83,7 +96,7 @@ latest `sync_runs` older than 24 h, `health()` unhealthy (expired token), failed
 | Unit + contract | Vitest, recorded fixtures, fake fetch | `packages/*/test` |
 | Adapter | Vitest with routed fake fetch | `packages/provisioner/test/adapters.test.ts` |
 | Database / RLS | pgTAP via `supabase test db` | `supabase/tests` |
-| Smoke | Playwright (S-07) | template repo |
+| Smoke | Playwright (S-07) | `apps/instance/e2e`, `pnpm e2e`, CI job `e2e` |
 
 ## Portability
 Everything platform-specific sits behind a port: moving off Vercel or GitHub means one new

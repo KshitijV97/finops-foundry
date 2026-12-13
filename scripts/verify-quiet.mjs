@@ -8,6 +8,7 @@ const MAX = 4000;
 const gates = [
   ["lint", ["biome", "check", "."]],
   ["typecheck", ["tsc", "-b"]],
+  ["typecheck:app", ["tsc", "--noEmit", "-p", "apps/instance"]],
   ["test", ["vitest", "run", "--reporter=dot"]],
 ];
 
@@ -20,4 +21,4 @@ for (const [name, args] of gates) {
     process.exit(2);
   }
 }
-process.stdout.write("VERIFY OK (lint, typecheck, test)\n");
+process.stdout.write("VERIFY OK (lint, typecheck, typecheck:app, test)\n");

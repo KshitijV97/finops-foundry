@@ -11,12 +11,6 @@ export function fakePorts(opts: { existing?: string[]; failOn?: string } = {}) {
   };
 
   const ports: Ports = {
-    github: {
-      async ensureRepoFromTemplate(org, name) {
-        fail("github");
-        return { fullName: `${org}/${name}`, created: !existing.has("github") };
-      },
-    },
     supabase: {
       async ensureProject(_org, name) {
         fail("supabase");
@@ -24,6 +18,7 @@ export function fakePorts(opts: { existing?: string[]; failOn?: string } = {}) {
           ref: `ref-${name}`,
           url: `https://ref-${name}.supabase.co`,
           anonKey: "anon-key",
+          serviceRoleKey: "service-key",
           created: !existing.has("supabase"),
         };
       },

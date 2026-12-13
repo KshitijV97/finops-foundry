@@ -5,6 +5,9 @@ dist/
 .env.*
 !.env.example
 coverage/
+.next/
+playwright-report/
+test-results/
 .provision-state/
 
 # Claude Code local state

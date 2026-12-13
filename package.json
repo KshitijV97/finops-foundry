@@ -11,9 +11,10 @@
   "scripts": {
     "lint": "biome check .",
     "format": "biome check --write .",
-    "typecheck": "tsc -b",
+    "typecheck": "tsc -b && pnpm --filter @atc/instance typecheck",
     "test": "vitest run",
     "test:watch": "vitest",
+    "e2e": "pnpm --filter @atc/instance e2e",
     "verify": "pnpm lint && pnpm typecheck && pnpm test",
     "verify:quiet": "node scripts/verify-quiet.mjs",
     "provision": "tsx packages/provisioner/src/cli.ts",

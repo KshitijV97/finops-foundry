@@ -6,13 +6,12 @@
  */
 import { readFile } from "node:fs/promises";
 import { jsonLogger } from "@atc/core";
-import { githubAdapter } from "./adapters/github.js";
 import { fileRegistry, fileSecretSink } from "./adapters/local.js";
 import { supabaseAdapter } from "./adapters/supabase.js";
 import { vercelAdapter } from "./adapters/vercel.js";
 import { type PlatformSettings, loadClientConfig } from "./config.js";
 import { executePlan } from "./executor.js";
-import { buildPlan, describeStep } from "./plan.js";
+import { SHARED_ENV_KEYS, buildPlan, describeStep } from "./plan.js";
 
 function env(name: string, fallback?: string): string {
   const v = process.env[name] ?? fallback;
@@ -29,8 +28,8 @@ async function main(argv: string[]): Promise<number> {
   const apply = argv.includes("--apply");
   const cfg = loadClientConfig(await readFile(file, "utf8"));
   const settings: PlatformSettings = {
-    githubOrg: env("GITHUB_ORG", apply ? undefined : "example-org"),
-    templateRepo: env("TEMPLATE_REPO", "atc-instance-template"),
+    appRepo: env("APP_REPO", apply ? undefined : "example-org/finops-foundry"),
+    appRootDirectory: env("APP_ROOT_DIRECTORY", "apps/instance"),
     supabaseOrgId: env("SUPABASE_ORG_ID", apply ? undefined : "example-supabase-org"),
     vercelTeamId: env("VERCEL_TEAM_ID", apply ? undefined : "example-team"),
   };
@@ -49,8 +48,8 @@ async function main(argv: string[]): Promise<number> {
     audit,
     logger: jsonLogger(),
     actor: env("PROVISION_ACTOR", "cli"),
+    sharedEnv: Object.fromEntries(SHARED_ENV_KEYS.map((k) => [k, env(k)])),
     ports: {
-      github: githubAdapter(env("GITHUB_TOKEN")),
       supabase: supabaseAdapter(env("SUPABASE_ACCESS_TOKEN")),
       vercel: vercelAdapter(env("VERCEL_TOKEN")),
       secrets: fileSecretSink(stateDir),
