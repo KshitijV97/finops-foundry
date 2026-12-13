@@ -93,12 +93,29 @@ See `supabase/migrations/20270105000000_core.sql`.
 - `writeback_requests`: pending until an owner approves (ADR-0003).
 - Triggers copy changes to `members` and `writeback_requests` into `audit_log`.
 
+## Security baseline (S-10, ADR-0012)
+`scripts/baseline/checks.mjs` holds four schema-wide catalog queries, each returning one row per
+violation (`object`, `detail`):
+- RLS on every `public` table
+- no `anon`-executable function except the allow-list (`is_member(text)`)
+- `search_path` set on every security definer function
+- no insert/update/delete/truncate grant to `anon`
+
+Extension-owned objects are skipped. `pnpm baseline:gen` renders
+`supabase/tests/baseline.test.sql`: each rule passes on the migrated schema, then a fixture
+breaks it inside the test transaction and the query must report it. A unit test fails if the
+generated file is stale. `scripts/baseline-report.mjs` (`pnpm baseline:report`) runs the same SQL
+through `pg` in one `read only` transaction that is always rolled back, and prints a table.
+Migration `20270115000000_security_baseline.sql` revokes Supabase's default `anon` grants and
+everyone's TRUNCATE, for existing and future objects.
+
 ## Secrets
 - Platform tokens (GitHub, Supabase, Vercel): CI secrets / local `.env`, never committed.
 - QBO OAuth tokens: Supabase Vault in each instance via `SupabaseVaultTokenStore` (S-04, ADR-0009).
   Never in tables, never logged; only `service_role` can call the Vault RPCs.
 - `redact()` masks token/secret/password/SIN/account-number keys in every log line.
 - `scripts/check-secrets.mjs` runs on pre-commit.
+- `anon` has no write grants and calls no function except `is_member` (ADR-0012).
 
 ## Observability
 Structured JSON logs (one line per event) from every unit, readable by Vercel and Supabase log

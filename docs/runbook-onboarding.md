@@ -55,6 +55,30 @@ the old and the new code: add columns and tables first, start using them in a la
 remove old ones only after every client has moved (expand, then contract). Rollbacks are a new,
 forward migration.
 
+## Checking an instance's security
+`pnpm baseline:report` runs four security checks against any client database and prints PASS or
+FAIL for each, with the objects at fault. It only reads: it runs in a read-only transaction that
+is always rolled back, so it is safe on a live client.
+
+1. In the client's Supabase dashboard → *Connect*, copy the **Session pooler** connection string
+   and fill in the database password.
+2. Run it, keeping the string out of your shell history (the leading space does that in most
+   shells):
+   ```bash
+    BASELINE_DATABASE_URL='postgresql://…' pnpm baseline:report
+   ```
+3. Read the result:
+   | Check | What a FAIL means |
+   |---|---|
+   | `rls-enabled` | A table has no row level security, so anyone with the public key can read it |
+   | `anon-function-execute` | Visitors who are not signed in can call a database function |
+   | `definer-search-path` | A privileged function could be tricked into running someone else's code |
+   | `anon-table-writes` | Visitors who are not signed in have write rights on a table (RLS may still block them) |
+
+Exit code 0 means everything passed, 1 means something failed, 2 means it could not connect. New
+instances pass automatically: the same checks run in CI on every change. For an existing
+instance, a FAIL is a finding to review (S-11), not something to fix on the spot.
+
 ## Checking that data is syncing
 In the client's Supabase dashboard, open the `sync_runs` table. Each sync adds one row:
 - **ok**: finished. `record_count` says how many records changed.
