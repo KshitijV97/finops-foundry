@@ -27,13 +27,31 @@ Written for the founder. No coding needed.
 7. **Connect QuickBooks.** The owner opens the site, signs in with the emailed link, clicks
    *Connect QuickBooks* and approves access. The first sync starts automatically and invoices
    appear within a few minutes.
-8. **Commit** the updated `infra/instances.json` so future database updates reach this client.
+8. **Let database updates reach this client.** Two parts, both needed:
+   - In GitHub → Settings → Secrets and variables → Actions, add a secret named
+     `DB_PASSWORD_<SHORT_NAME>`: the short name in capitals with dashes turned into underscores
+     (`acme-build` → `DB_PASSWORD_ACME_BUILD`). The value is the database password the provisioner
+     saved in `.provision-state/<short-name>/SUPABASE_DB_PASSWORD` on your machine.
+   - Commit the updated `infra/instances.json`.
+   If you forget the secret, the update job for this client fails with a message naming the
+   secret to add. Other clients are not affected.
 
 ## Rolling out an update
 Merge the change. Every client's website redeploys automatically from the same code. CI runs all
 tests, then applies database changes to every client listed in
 `infra/instances.json`. A failure for one client does not block the others, and shows in the
-Actions tab with the client's name.
+Actions tab with the client's name. Each client's job first prints which database changes are
+pending, then applies them; the summary page lists every client with its result.
+
+To re-run the database changes by hand (for example after adding a missing secret), open
+Actions → *Migrate all instances* → *Run workflow*. Re-running is safe: changes already applied
+are skipped.
+
+**Rule for developers:** websites redeploy before the database changes land, and a failed client
+may stay on the old database for a while. Every database change must therefore work with both
+the old and the new code: add columns and tables first, start using them in a later release, and
+remove old ones only after every client has moved (expand, then contract). Rollbacks are a new,
+forward migration.
 
 ## Checking that data is syncing
 In the client's Supabase dashboard, open the `sync_runs` table. Each sync adds one row:
