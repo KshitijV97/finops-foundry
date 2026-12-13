@@ -14,6 +14,7 @@ PRD Success metrics.
 ## Acceptance criteria
 - [ ] Human runs `--apply` for two synthetic clients; wall-clock recorded
 - [ ] Sandbox company connected and synced
+- [ ] Migration fan-out verified against the two sandbox instances (moved from S-08)
 - [ ] 3-minute screen recording linked from README
 
 ## Out of scope

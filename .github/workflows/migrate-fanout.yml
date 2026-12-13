@@ -1,6 +1,14 @@
-# Applies supabase/migrations to every instance in infra/instances.json (slice S-08).
-# Runs after ci passes on main. Each instance is its own job; one failure does not stop others.
-# Per-instance DB password secret name: DB_PASSWORD_<SLUG_IN_UPPER_SNAKE_CASE>.
+# Applies supabase/migrations to every instance in infra/instances.json (slice S-08, PRD R7).
+#
+# Safety rules (pinned by packages/provisioner/test/migrate-workflow.test.ts):
+# - Runs only after `ci` succeeded for a push to main in this repo (never a fork PR whose
+#   branch happens to be called main), or when started by hand.
+# - Migrates exactly the commit that ci tested (head_sha), not whatever main is now.
+# - One job per instance, fail-fast off: one failing client never blocks the others.
+# - One run at a time per instance (concurrency group), so back-to-back merges queue.
+# - Registry values reach shell scripts only through env vars, never ${{ }} inside `run`.
+#
+# Per-instance DB password secret: DB_PASSWORD_<SLUG_IN_UPPER_SNAKE_CASE> (see runbook).
 name: migrate-fanout
 on:
   workflow_run:
@@ -9,17 +17,33 @@ on:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   matrix:
-    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    if: >-
+      ${{ github.event_name == 'workflow_dispatch' || (
+        github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.event == 'push' &&
+        github.event.workflow_run.head_repository.full_name == github.repository
+      ) }}
     runs-on: ubuntu-latest
     outputs:
       instances: ${{ steps.build.outputs.instances }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
       - id: build
-        run: |
-          echo "instances=$(jq -c '[.[] | . + {secret: ("DB_PASSWORD_" + (.slug | ascii_upcase | gsub("-"; "_")))}]' infra/instances.json)" >> "$GITHUB_OUTPUT"
+        name: Build matrix from infra/instances.json
+        run: echo "instances=$(pnpm -s migration-matrix infra/instances.json)" >> "$GITHUB_OUTPUT"
 
   migrate:
     needs: matrix
@@ -29,18 +53,39 @@ jobs:
       fail-fast: false
       matrix:
         instance: ${{ fromJson(needs.matrix.outputs.instances) }}
+    concurrency:
+      group: migrate-${{ matrix.instance.slug }}
+      cancel-in-progress: false
     name: migrate ${{ matrix.instance.slug }}
+    env:
+      INSTANCE_SLUG: ${{ matrix.instance.slug }}
+      PROJECT_REF: ${{ matrix.instance.supabaseRef }}
+      SECRET_NAME: ${{ matrix.instance.secret }}
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets[matrix.instance.secret] }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
       - uses: supabase/setup-cli@v1
         with:
           # Pinned: "latest" needs an unauthenticated GitHub API lookup that gets rate-limited.
           version: 3.4.0
-      - run: supabase link --project-ref "${{ matrix.instance.supabaseRef }}"
+      - name: Check database password secret
+        run: |
+          if [ -z "$SUPABASE_DB_PASSWORD" ]; then
+            echo "::error::Missing repository secret $SECRET_NAME for $INSTANCE_SLUG (see docs/runbook-onboarding.md)"
+            exit 1
+          fi
+      - name: Link project
+        run: supabase link --project-ref "$PROJECT_REF"
+      - name: Preview pending migrations
+        run: supabase db push --dry-run
+      - name: Apply migrations
+        run: supabase db push
+      - name: Summary
+        if: always()
         env:
-          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-          SUPABASE_DB_PASSWORD: ${{ secrets[matrix.instance.secret] }}
-      - run: supabase db push
-        env:
-          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-          SUPABASE_DB_PASSWORD: ${{ secrets[matrix.instance.secret] }}
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          echo "### $INSTANCE_SLUG: $JOB_STATUS" >> "$GITHUB_STEP_SUMMARY"

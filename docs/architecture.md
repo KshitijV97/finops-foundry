@@ -67,6 +67,21 @@ outputs forward (Supabase URL/anon key → Vercel env), stops on first failure a
 step. Each port method is an idempotent *ensure*, so recovery is "run it again".
 Generated database passwords go to a `SecretSink`, never to logs.
 
+## Migration fan-out (S-08)
+`.github/workflows/migrate-fanout.yml` runs after CI succeeds on a push to `main` (or by manual
+dispatch). The matrix comes from `buildMigrationMatrix` in `@atc/provisioner`
+(`pnpm -s migration-matrix infra/instances.json`), which validates slugs (kebab-case) and
+Supabase refs (20 lowercase letters) and rejects duplicates, so registry data never reaches a
+shell unchecked. Each instance is one job (`fail-fast: false`) with a per-slug concurrency group,
+so two rollouts never race on one database. Matrix values reach `run:` steps only through `env:`
+(no `${{ }}` interpolation in scripts), the workflow token is read-only, and the commit checked
+out is the one CI tested (`workflow_run.head_sha`). Per-instance DB passwords are GitHub secrets
+named `DB_PASSWORD_<SLUG>` (`dbPasswordSecretName`). Jobs run `supabase link`, `db push
+--dry-run`, then `db push`. `packages/provisioner/test/migrate-workflow.test.ts` asserts these
+properties against the YAML so they cannot silently regress.
+Because Vercel deploys before migrations apply, migrations must be backward compatible
+(expand/contract); there is no automated rollback.
+
 ## Data model (per instance)
 See `supabase/migrations/20270105000000_core.sql`.
 - `members` (role: owner/advisor/viewer) and `is_member(min_role)` drive all RLS policies.

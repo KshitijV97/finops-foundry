@@ -18,6 +18,7 @@
     "verify": "pnpm lint && pnpm typecheck && pnpm test",
     "verify:quiet": "node scripts/verify-quiet.mjs",
     "provision": "tsx packages/provisioner/src/cli.ts",
+    "migration-matrix": "tsx packages/provisioner/src/matrix-cli.ts",
     "prepare": "lefthook install || true"
   },
   "devDependencies": {
