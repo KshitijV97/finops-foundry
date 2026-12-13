@@ -17,24 +17,26 @@ Written for the founder. No coding needed.
    (`QBO_CLIENT_ID`, `QBO_CLIENT_SECRET`, `QBO_WEBHOOK_VERIFIER`) and `APP_REPO`.
 4. **If a step fails,** fix the reason shown and run the same command again. Finished steps
    show as "unchanged"; nothing is created twice.
-5. **Register the site with QuickBooks (once per client).** In the Intuit developer portal, add
+5. **Set up the client's database.** The provisioner creates an empty database; the tables are
+   added by the same automatic update that reaches every client. Two parts, both needed:
+   - In GitHub → Settings → Secrets and variables → Actions, add a secret named
+     `DB_PASSWORD_<SHORT_NAME>`: the short name in capitals with dashes turned into underscores
+     (`acme-build` → `DB_PASSWORD_ACME_BUILD`). The value is the entry
+     `<short-name>/SUPABASE_DB_PASSWORD` in `.provision-state/secrets.local.json` on your machine.
+   - Commit the updated `infra/instances.json` and merge it into `main`.
+   When CI finishes, Actions → *migrate-fanout* runs and shows a job for this client. Wait for it
+   to go green before the next steps. If you forgot the secret, the job fails with a message
+   naming it; add it, then use *Run workflow* on the same page. Other clients are not affected.
+6. **Register the site with QuickBooks (once per client).** In the Intuit developer portal, add
    `https://<client site>/api/qbo/callback` as a redirect URI, and set the webhook URL to
    `https://<client site>/api/qbo/webhook`.
-6. **Invite the client's owner.** In the client's Supabase dashboard, go to Authentication and
+7. **Invite the client's owner.** In the client's Supabase dashboard, go to Authentication and
    invite their email. Then, in the SQL editor, give them the owner role:
    `insert into members (user_id, role) select id, 'owner' from auth.users where email = '<email>';`
    Only invited people can sign in.
-7. **Connect QuickBooks.** The owner opens the site, signs in with the emailed link, clicks
+8. **Connect QuickBooks.** The owner opens the site, signs in with the emailed link, clicks
    *Connect QuickBooks* and approves access. The first sync starts automatically and invoices
    appear within a few minutes.
-8. **Let database updates reach this client.** Two parts, both needed:
-   - In GitHub → Settings → Secrets and variables → Actions, add a secret named
-     `DB_PASSWORD_<SHORT_NAME>`: the short name in capitals with dashes turned into underscores
-     (`acme-build` → `DB_PASSWORD_ACME_BUILD`). The value is the database password the provisioner
-     saved in `.provision-state/<short-name>/SUPABASE_DB_PASSWORD` on your machine.
-   - Commit the updated `infra/instances.json`.
-   If you forget the secret, the update job for this client fails with a message naming the
-   secret to add. Other clients are not affected.
 
 ## Rolling out an update
 Merge the change. Every client's website redeploys automatically from the same code. CI runs all

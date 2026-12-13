@@ -1,0 +1,8 @@
+# Second synthetic demo client (S-09): proves a new instance needs only a YAML file, no code.
+slug: demo-retail
+displayName: Lakeshore Outfitters (synthetic)
+region: ca-central-1
+qbo:
+  environment: sandbox
+modules:
+  - dashboards
