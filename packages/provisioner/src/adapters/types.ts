@@ -3,25 +3,18 @@
  * existing resource if present, so re-running a half-finished provision is safe.
  * Swapping Vercel for another host means writing one new adapter (ADR-0005).
  */
-export interface RepoRef {
-  fullName: string;
-  created: boolean;
-}
-
 export interface SupabaseProjectRef {
   ref: string;
   url: string;
   anonKey: string;
+  /** Server-side only: goes to the instance's Vercel env, never to the browser. */
+  serviceRoleKey: string;
   created: boolean;
 }
 
 export interface VercelProjectRef {
   id: string;
   created: boolean;
-}
-
-export interface GitHubPort {
-  ensureRepoFromTemplate(org: string, name: string, template: string): Promise<RepoRef>;
 }
 
 export interface SupabasePort {
@@ -39,6 +32,7 @@ export interface VercelPort {
     name: string,
     repo: string,
     framework: string,
+    rootDirectory: string,
   ): Promise<VercelProjectRef>;
   upsertEnv(teamId: string, projectId: string, env: Record<string, string>): Promise<void>;
 }
@@ -54,7 +48,6 @@ export interface InstanceRegistry {
 }
 
 export interface Ports {
-  github: GitHubPort;
   supabase: SupabasePort;
   vercel: VercelPort;
   secrets: SecretSink;

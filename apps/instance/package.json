@@ -1,0 +1,30 @@
+{
+  "name": "@atc/instance",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit -p .",
+    "e2e": "playwright test"
+  },
+  "dependencies": {
+    "@atc/core": "workspace:*",
+    "@atc/qbo-connector": "workspace:*",
+    "@atc/sync-runner": "workspace:*",
+    "@supabase/ssr": "0.12.7",
+    "@supabase/supabase-js": "2.120.0",
+    "next": "15.5.29",
+    "react": "19.1.10",
+    "react-dom": "19.1.10"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0",
+    "@types/node": "^22.10.0",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "typescript": "^5.7.0"
+  }
+}

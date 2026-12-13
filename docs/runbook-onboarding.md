@@ -11,17 +11,27 @@ Written for the founder. No coding needed.
    and change the name and modules. Short name: lowercase letters, digits and dashes.
 2. **Preview.** Run `pnpm provision clients/<short-name>.yaml`. It lists what will be created and
    changes nothing.
-3. **Create.** Run the same command with `--apply`. It creates, in order: the GitHub repository,
-   the Supabase database in Canada, the Vercel website, and connects them. Takes a few minutes,
-   mostly waiting for Supabase.
+3. **Create.** Run the same command with `--apply`. It creates the Supabase database in Canada and
+   the client's Vercel website, which runs the shared app from this repository, and connects them.
+   It takes a few minutes, mostly waiting for Supabase. Your shell needs the QuickBooks app settings
+   (`QBO_CLIENT_ID`, `QBO_CLIENT_SECRET`, `QBO_WEBHOOK_VERIFIER`) and `APP_REPO`.
 4. **If a step fails,** fix the reason shown and run the same command again. Finished steps
    show as "unchanged"; nothing is created twice.
-5. **Connect QuickBooks.** Open the client's new site, sign in, click *Connect QuickBooks*, and have
-   the client approve access. The first sync starts automatically.
-6. **Commit** the updated `infra/instances.json` so future updates reach this client.
+5. **Register the site with QuickBooks (once per client).** In the Intuit developer portal, add
+   `https://<client site>/api/qbo/callback` as a redirect URI, and set the webhook URL to
+   `https://<client site>/api/qbo/webhook`.
+6. **Invite the client's owner.** In the client's Supabase dashboard, go to Authentication and
+   invite their email. Then, in the SQL editor, give them the owner role:
+   `insert into members (user_id, role) select id, 'owner' from auth.users where email = '<email>';`
+   Only invited people can sign in.
+7. **Connect QuickBooks.** The owner opens the site, signs in with the emailed link, clicks
+   *Connect QuickBooks* and approves access. The first sync starts automatically and invoices
+   appear within a few minutes.
+8. **Commit** the updated `infra/instances.json` so future database updates reach this client.
 
 ## Rolling out an update
-Merge the change. CI runs all tests, then applies database changes to every client listed in
+Merge the change. Every client's website redeploys automatically from the same code. CI runs all
+tests, then applies database changes to every client listed in
 `infra/instances.json`. A failure for one client does not block the others, and shows in the
 Actions tab with the client's name.
 

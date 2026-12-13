@@ -9,10 +9,15 @@ const yaml = readFileSync(
   "utf8",
 );
 const settings = {
-  githubOrg: "acme-finops",
-  templateRepo: "atc-instance-template",
+  appRepo: "acme-finops/finops-foundry",
+  appRootDirectory: "apps/instance",
   supabaseOrgId: "org-1",
   vercelTeamId: "team-1",
+};
+const sharedEnv = {
+  QBO_CLIENT_ID: "qbo-client",
+  QBO_CLIENT_SECRET: "qbo-secret",
+  QBO_WEBHOOK_VERIFIER: "qbo-verifier",
 };
 
 describe("loadClientConfig", () => {
@@ -37,13 +42,24 @@ describe("buildPlan", () => {
   it("is deterministic and orders steps so outputs flow forward", () => {
     const plan = buildPlan(loadClientConfig(yaml), settings);
     expect(plan.map((s) => s.kind)).toEqual([
-      "github.repo",
       "supabase.project",
       "vercel.project",
       "vercel.env",
       "registry.record",
     ]);
     expect(buildPlan(loadClientConfig(yaml), settings)).toEqual(plan);
+  });
+
+  it("deploys the shared app from the platform repo, not a per-client repo (ADR-0011)", () => {
+    const plan = buildPlan(loadClientConfig(yaml), settings);
+    expect(plan.find((s) => s.kind === "vercel.project")).toEqual({
+      kind: "vercel.project",
+      teamId: "team-1",
+      name: "atc-demo-construction",
+      repo: "acme-finops/finops-foundry",
+      rootDirectory: "apps/instance",
+      framework: "nextjs",
+    });
   });
 });
 
@@ -57,34 +73,55 @@ describe("executePlan", () => {
     const report = await executePlan(cfg, plan, {
       ports,
       audit,
+      sharedEnv,
       generatePassword: () => "pw",
     });
     expect(report.ok).toBe(true);
     expect(report.results.every((r) => r.status === "applied")).toBe(true);
-    expect(env.NEXT_PUBLIC_SUPABASE_URL).toBe("https://ref-atc-demo-construction.supabase.co");
+    expect(env).toEqual({
+      NEXT_PUBLIC_SUPABASE_URL: "https://ref-atc-demo-construction.supabase.co",
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: "anon-key",
+      SUPABASE_SERVICE_ROLE_KEY: "service-key",
+      ATC_INSTANCE_SLUG: "demo-construction",
+      QBO_ENVIRONMENT: "sandbox",
+      ATC_MODULES: "dashboards,fpa",
+      ...sharedEnv,
+    });
     expect(secrets["demo-construction/SUPABASE_DB_PASSWORD"]).toBe("pw");
     expect(registry).toHaveLength(1);
-    expect(audit.events).toHaveLength(5);
+    expect(audit.events).toHaveLength(4);
+  });
+
+  it("fails the env step, naming the variable, when a shared setting is missing", async () => {
+    const { ports } = fakePorts();
+    const report = await executePlan(cfg, plan, {
+      ports,
+      audit: new MemoryAuditSink(),
+      sharedEnv: { QBO_CLIENT_ID: "x" },
+    });
+    expect(report.ok).toBe(false);
+    const failed = report.results.find((r) => r.status === "failed");
+    expect(failed?.error).toBe("missing shared setting QBO_CLIENT_SECRET");
+    expect(failed?.error).not.toContain("x");
   });
 
   it("is idempotent: a re-run reports existing resources as unchanged", async () => {
-    const { ports, secrets } = fakePorts({ existing: ["github", "supabase", "vercel"] });
-    const report = await executePlan(cfg, plan, { ports, audit: new MemoryAuditSink() });
-    expect(report.results.slice(0, 3).map((r) => r.status)).toEqual([
-      "unchanged",
-      "unchanged",
-      "unchanged",
-    ]);
+    const { ports, secrets } = fakePorts({ existing: ["supabase", "vercel"] });
+    const report = await executePlan(cfg, plan, {
+      ports,
+      audit: new MemoryAuditSink(),
+      sharedEnv,
+    });
+    expect(report.results.slice(0, 2).map((r) => r.status)).toEqual(["unchanged", "unchanged"]);
     expect(secrets).toEqual({}); // no new password for an existing database
   });
 
   it("stops at the first failure, skips the rest, and audits the failure", async () => {
     const { ports } = fakePorts({ failOn: "supabase" });
     const audit = new MemoryAuditSink();
-    const report = await executePlan(cfg, plan, { ports, audit });
+    const report = await executePlan(cfg, plan, { ports, audit, sharedEnv });
     expect(report.ok).toBe(false);
     expect(report.results.map((r) => r.status)).toEqual([
-      "applied",
       "failed",
       "skipped",
       "skipped",

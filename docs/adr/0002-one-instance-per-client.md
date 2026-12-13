@@ -1,6 +1,6 @@
 # ADR-0002: One instance per client, one codebase
 
-- Status: accepted
+- Status: accepted, amended by ADR-0011 (one shared app instead of a repo per client)
 - Date: 2026-11-26
 
 ## Context

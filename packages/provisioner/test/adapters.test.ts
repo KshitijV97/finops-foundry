@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { githubAdapter } from "../src/adapters/github.js";
 import type { FetchLike } from "../src/adapters/http.js";
 import { supabaseAdapter } from "../src/adapters/supabase.js";
 import { vercelAdapter } from "../src/adapters/vercel.js";
@@ -19,29 +18,29 @@ function fake(routes: Route[]): FetchLike & { calls: string[] } {
   return fn;
 }
 
-describe("githubAdapter", () => {
-  it("generates from template when the repo is missing", async () => {
-    const f = fake([
-      ["GET", "/repos/org/atc-x", 404],
-      ["POST", "/repos/org/tpl/generate", 201, { full_name: "org/atc-x" }],
-    ]);
-    expect(await githubAdapter("t", f).ensureRepoFromTemplate("org", "atc-x", "tpl")).toEqual({
-      fullName: "org/atc-x",
-      created: true,
-    });
-  });
-  it("does nothing when the repo exists", async () => {
-    const f = fake([["GET", "/repos/org/atc-x", 200, { full_name: "org/atc-x" }]]);
-    const r = await githubAdapter("t", f).ensureRepoFromTemplate("org", "atc-x", "tpl");
-    expect(r.created).toBe(false);
-    expect(f.calls).toHaveLength(1);
-  });
-});
+/** Same as fake() but also records request bodies. */
+function recording(routes: Route[]) {
+  const bodies: unknown[] = [];
+  const base = fake(routes);
+  const fn = (async (url: string, init?: RequestInit) => {
+    if (init?.body) bodies.push(JSON.parse(init.body as string));
+    return base(url, init);
+  }) as FetchLike;
+  return { fn, bodies, calls: base.calls };
+}
 
 describe("supabaseAdapter", () => {
-  it("creates the project in the requested region and fetches the anon key", async () => {
+  it("creates the project in the requested region and fetches the API keys", async () => {
     const f = fake([
-      ["GET", "/v1/projects/abc/api-keys", 200, [{ name: "anon", api_key: "anon-1" }]],
+      [
+        "GET",
+        "/v1/projects/abc/api-keys",
+        200,
+        [
+          { name: "anon", api_key: "anon-1" },
+          { name: "service_role", api_key: "service-1" },
+        ],
+      ],
       ["GET", "/v1/projects", 200, []],
       ["POST", "/v1/projects", 201, { id: "abc", name: "atc-x", organization_id: "o" }],
     ]);
@@ -50,24 +49,58 @@ describe("supabaseAdapter", () => {
       ref: "abc",
       url: "https://abc.supabase.co",
       anonKey: "anon-1",
+      serviceRoleKey: "service-1",
       created: true,
     });
   });
 });
 
 describe("vercelAdapter", () => {
-  it("creates a git-linked project and upserts encrypted env", async () => {
+  it("creates a project linked to the app's root directory and upserts encrypted env", async () => {
     const f = fake([
       ["GET", "/v9/projects/atc-x", 404],
       ["POST", "/v11/projects", 200, { id: "prj_1" }],
       ["POST", "/v10/projects/prj_1/env", 201, {}],
     ]);
     const v = vercelAdapter("t", f);
-    expect(await v.ensureProject("team", "atc-x", "org/atc-x", "nextjs")).toEqual({
-      id: "prj_1",
-      created: true,
-    });
+    expect(
+      await v.ensureProject("team", "atc-x", "org/finops-foundry", "nextjs", "apps/instance"),
+    ).toEqual({ id: "prj_1", created: true });
     await v.upsertEnv("team", "prj_1", { A: "1" });
     expect(f.calls.at(-1)).toContain("upsert=true");
+  });
+});
+
+describe("vercelAdapter project body", () => {
+  it("sends the monorepo link and root directory so every client deploys apps/instance", async () => {
+    const r = recording([
+      ["GET", "/v9/projects/atc-x", 404],
+      ["POST", "/v11/projects", 200, { id: "prj_1" }],
+    ]);
+    await vercelAdapter("t", r.fn).ensureProject(
+      "team",
+      "atc-x",
+      "org/finops-foundry",
+      "nextjs",
+      "apps/instance",
+    );
+    expect(r.bodies[0]).toEqual({
+      name: "atc-x",
+      framework: "nextjs",
+      rootDirectory: "apps/instance",
+      gitRepository: { type: "github", repo: "org/finops-foundry" },
+    });
+  });
+});
+
+describe("supabaseAdapter keys", () => {
+  it("fails clearly when the service role key is not available yet", async () => {
+    const f = fake([
+      ["GET", "/v1/projects/abc/api-keys", 200, [{ name: "anon", api_key: "anon-1" }]],
+      ["GET", "/v1/projects", 200, [{ id: "abc", name: "atc-x", organization_id: "o" }]],
+    ]);
+    await expect(
+      supabaseAdapter("t", f).ensureProject("o", "atc-x", "ca-central-1", "pw"),
+    ).rejects.toThrow("No service_role key for project abc");
   });
 });

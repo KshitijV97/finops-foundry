@@ -5,7 +5,7 @@ const API = "https://api.vercel.com";
 
 export function vercelAdapter(token: string, fetchFn: FetchLike = fetch): VercelPort {
   return {
-    async ensureProject(teamId, name, repo, framework) {
+    async ensureProject(teamId, name, repo, framework, rootDirectory) {
       const q = `teamId=${encodeURIComponent(teamId)}`;
       const existing = await requestJson<{ id: string }>(
         fetchFn,
@@ -19,7 +19,12 @@ export function vercelAdapter(token: string, fetchFn: FetchLike = fetch): Vercel
         token,
         {
           method: "POST",
-          body: JSON.stringify({ name, framework, gitRepository: { type: "github", repo } }),
+          body: JSON.stringify({
+            name,
+            framework,
+            rootDirectory,
+            gitRepository: { type: "github", repo },
+          }),
         },
       );
       if (!created) throw new Error("Vercel did not return the new project");

@@ -10,15 +10,18 @@ interface Project {
 }
 
 export function supabaseAdapter(token: string, fetchFn: FetchLike = fetch): SupabasePort {
-  async function anonKey(ref: string): Promise<string> {
+  async function apiKeys(ref: string): Promise<{ anonKey: string; serviceRoleKey: string }> {
     const keys = await requestJson<Array<{ name: string; api_key: string }>>(
       fetchFn,
       `${API}/projects/${ref}/api-keys`,
       token,
     );
-    const anon = keys?.find((k) => k.name === "anon");
-    if (!anon) throw new Error(`No anon key for project ${ref} (still provisioning?)`);
-    return anon.api_key;
+    const find = (name: string) => {
+      const key = keys?.find((k) => k.name === name);
+      if (!key) throw new Error(`No ${name} key for project ${ref} (still provisioning?)`);
+      return key.api_key;
+    };
+    return { anonKey: find("anon"), serviceRoleKey: find("service_role") };
   }
 
   return {
@@ -38,7 +41,7 @@ export function supabaseAdapter(token: string, fetchFn: FetchLike = fetch): Supa
       return {
         ref: project.id,
         url: `https://${project.id}.supabase.co`,
-        anonKey: await anonKey(project.id),
+        ...(await apiKeys(project.id)),
         created,
       };
     },
