@@ -1,6 +1,6 @@
 # ADR-0006: All LLM calls go through one gateway module
 
-- Status: accepted
+- Status: accepted (amended by ADR-0013: self-hosted model in Canada)
 - Date: 2026-11-26
 
 ## Context
