@@ -13,3 +13,4 @@ MADR-style. Add new ones with `/adr <title>`.
 - [ADR-0009: Advance the sync cursor only after persisting; Vault via RPCs](0009-cursor-after-persist-and-vault-rpc.md): accepted
 - [ADR-0010: Coalesce webhook-triggered syncs in process, not in a database queue](0010-coalesce-webhook-syncs-in-process.md): accepted
 - [ADR-0011: One shared app, deployed once per client (amends ADR-0002)](0011-one-shared-app-deployed-per-client.md): accepted
+- [ADR-0012: Security baseline as code, and no default grants to `anon`](0012-security-baseline-as-code.md): accepted

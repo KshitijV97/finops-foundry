@@ -19,12 +19,15 @@
     "verify:quiet": "node scripts/verify-quiet.mjs",
     "provision": "tsx packages/provisioner/src/cli.ts",
     "migration-matrix": "tsx packages/provisioner/src/matrix-cli.ts",
+    "baseline:gen": "node scripts/baseline/gen-test.mjs",
+    "baseline:report": "node scripts/baseline-report.mjs",
     "prepare": "lefthook install || true"
   },
   "devDependencies": {
     "@biomejs/biome": "^1.9.4",
     "@types/node": "^22.10.0",
     "lefthook": "^1.10.0",
+    "pg": "^8.23.1",
     "tsx": "^4.19.0",
     "typescript": "^5.7.0",
     "vitest": "^2.1.8"
