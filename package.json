@@ -21,6 +21,7 @@
     "migration-matrix": "tsx packages/provisioner/src/matrix-cli.ts",
     "baseline:gen": "node scripts/baseline/gen-test.mjs",
     "baseline:report": "node scripts/baseline-report.mjs",
+    "slices": "node scripts/slices.mjs",
     "prepare": "lefthook install || true"
   },
   "devDependencies": {

@@ -7,7 +7,10 @@
       "**/*.tsbuildinfo",
       "pnpm-lock.yaml",
       "**/.next/**",
-      "**/next-env.d.ts"
+      "**/next-env.d.ts",
+      "**/.opencode/package.json",
+      "**/.opencode/package-lock.json",
+      "**/.opencode/bun.lock"
     ]
   },
   "formatter": {
@@ -20,10 +23,15 @@
     "enabled": true,
     "rules": {
       "recommended": true,
-      "suspicious": { "noConsole": "off" }
+      "suspicious": {
+        "noConsole": "off"
+      }
     }
   },
   "javascript": {
-    "formatter": { "quoteStyle": "double", "semicolons": "always" }
+    "formatter": {
+      "quoteStyle": "double",
+      "semicolons": "always"
+    }
   }
 }

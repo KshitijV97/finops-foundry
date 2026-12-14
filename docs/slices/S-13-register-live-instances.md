@@ -19,7 +19,7 @@ PRD R12. Today `infra/instances.json` is empty, so the 3 live clients receive no
 
 ## Acceptance criteria
 - [ ] One `clients/<slug>.yaml` per live instance (no client data, only slug, display name, region, modules)
-- [ ] `infra/instances.json` lists them; a test asserts every registry entry has a client YAML and vice versa
+- [ ] `infra/instances.json` lists them. A test asserts every registry entry has a client YAML, and every client YAML is in the registry **except synthetic demo clients** (display name ends in `(synthetic)`, see `packages/provisioner/test/client-configs.test.ts`)
 - [ ] A documented, per-instance adoption checklist: baseline (S-10) passes, schema diff against `supabase/migrations` is empty or reconciled by a migration, DB password secret exists
 - [ ] Fan-out supports an `enabled: false` flag so an instance can be registered before it is adopted; a test covers that it is skipped
 
